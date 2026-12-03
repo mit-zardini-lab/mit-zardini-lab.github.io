@@ -54,9 +54,8 @@
     </div>
     {% endif %}
     {% comment %} Shown for exports that carry two or more variants of their model; see _plugins/diagrams.rb. js/diagram-viewer.js writes the options from the catalogue at the end of the viewer. {% endcomment %}
-    {% comment %} A group holding one quantised and one unquantised variant is one choice, named by the group's title; the ℝ/FP toggle picks between the two. {% endcomment %}
-    {% assign paired_groups = diagram.variant_groups | where_exp: "group", "group.paired" %}
-    {% assign variant_choices = diagram.variants.size | minus: paired_groups.size %}
+    {% comment %} A group holding one pass in the reals and at its quantisation levels is one choice, named by the group's title; the number format buttons pick between its variants. {% endcomment %}
+    {% assign variant_choices = diagram.variant_choices | default: 0 %}
     <details class="variant-selector"{% if variant_choices < 2 or diagram.pass_symbols %} hidden{% endif %}>
       {% if variant_group.paired %}
       <summary aria-label="Choose a variant. Showing {{ variant_group.title | escape }}">
@@ -70,7 +69,7 @@
       <div class="variant-options"></div>
     </details>
     {% comment %}
-      The pass symbols, the ℝ/FP toggle and the form buttons. On a phone each is drawn as a
+      The pass symbols, the number format buttons and the form buttons. On a phone each is drawn as a
       dropdown instead (.control-menu, see css/diagrams.css), whose summary shows the current
       choice; its options carry the same data- attributes as the buttons, so
       js/diagram-viewer.js answers and marks both alike.
@@ -94,15 +93,37 @@
         </div>
       </details>
     </div>
-    {% comment %} Shown where the variant on display has a quantised and an unquantised form; see pair_quantisations in _plugins/diagrams.rb. {% endcomment %}
-    <div class="diagram-quantisation" role="group" aria-label="Number format"{% unless variant.counterpart %} hidden{% endunless %}>
-      <button type="button" data-quantisation="unquantised" aria-label="Unquantised, in the real numbers" title="Unquantised: the model in the real numbers" aria-pressed="{% if variant.quantisation == 'unquantised' %}true{% else %}false{% endif %}">{{ icon_reals }}</button>
-      <button type="button" data-quantisation="quantised" aria-label="Quantised, in the number formats of the released code" title="Quantised: every value in the number format of the released code" aria-pressed="{% if variant.quantisation == 'quantised' %}true{% else %}false{% endif %}">{{ icon_fp }}</button>
+    {% comment %}
+      The number formats the pass on display is drawn in: the reals, ℝ, and each quantisation level of the
+      export (gather_quantisations in _plugins/diagrams.rb). A diagram with one level shows it as FP, and a
+      diagram with several shows the title of each, as Amazon Ergo shows BF16, MXFP8 and MXFP4. Shown where
+      the variant on display has another format. js/diagram-viewer.js writes the same buttons again when an
+      inline viewer switches models (writeQuantisationOptions), hides a level the pass on display is not
+      drawn at, and writes the detail of each level from the export.
+    {% endcomment %}
+    {% assign level_count = diagram.quantisations.size | minus: 1 %}
+    <div class="diagram-quantisation" role="group" aria-label="Number format"{% unless variant.counterparts %} hidden{% endunless %}>
+      {% for level in diagram.quantisations %}
+      {% if level.id == "unquantised" %}
+      <button type="button" data-quantisation="unquantised" aria-label="Unquantised, in the real numbers" title="Unquantised: the model in the real numbers" aria-pressed="{% if variant.quantisation == level.id %}true{% else %}false{% endif %}"{% unless variant.counterparts[level.id] %} hidden{% endunless %}>{{ icon_reals }}</button>
+      {% elsif level_count == 1 %}
+      <button type="button" data-quantisation="{{ level.id }}" aria-label="Quantised, in the number formats of the released code" title="Quantised: every value in the number format of the released code" aria-pressed="{% if variant.quantisation == level.id %}true{% else %}false{% endif %}"{% unless variant.counterparts[level.id] %} hidden{% endunless %}>{{ icon_fp }}</button>
+      {% else %}
+      <button type="button" data-quantisation="{{ level.id }}" aria-label="{{ level.title | escape }}" title="{{ level.title | escape }}" aria-pressed="{% if variant.quantisation == level.id %}true{% else %}false{% endif %}"{% unless variant.counterparts[level.id] %} hidden{% endunless %}><code class="symbol-fp" aria-hidden="true">{{ level.title | escape }}</code></button>
+      {% endif %}
+      {% endfor %}
       <details class="control-menu" data-label="Number format">
-        <summary aria-label="Number format. Showing {% if variant.quantisation == 'unquantised' %}Unquantised{% else %}Quantised{% endif %}"><span class="control-menu-current">{% if variant.quantisation == 'unquantised' %}{{ icon_reals }}{% else %}{{ icon_fp }}{% endif %}</span></summary>
+        <summary aria-label="Number format"><span class="control-menu-current"></span></summary>
         <div class="control-menu-options">
-          <button type="button" data-quantisation="unquantised" aria-pressed="{% if variant.quantisation == 'unquantised' %}true{% else %}false{% endif %}"><span class="control-menu-icon">{{ icon_reals }}</span><span class="control-menu-text"><span class="option-title">Unquantised</span><span class="option-detail">In the real numbers</span></span></button>
-          <button type="button" data-quantisation="quantised" aria-pressed="{% if variant.quantisation == 'quantised' %}true{% else %}false{% endif %}"><span class="control-menu-icon">{{ icon_fp }}</span><span class="control-menu-text"><span class="option-title">Quantised</span><span class="option-detail">In the number formats of the released code</span></span></button>
+          {% for level in diagram.quantisations %}
+          {% if level.id == "unquantised" %}
+          <button type="button" data-quantisation="unquantised" aria-pressed="{% if variant.quantisation == level.id %}true{% else %}false{% endif %}"{% unless variant.counterparts[level.id] %} hidden{% endunless %}><span class="control-menu-icon">{{ icon_reals }}</span><span class="control-menu-text"><span class="option-title">Unquantised</span><span class="option-detail">In the real numbers</span></span></button>
+          {% elsif level_count == 1 %}
+          <button type="button" data-quantisation="{{ level.id }}" aria-pressed="{% if variant.quantisation == level.id %}true{% else %}false{% endif %}"{% unless variant.counterparts[level.id] %} hidden{% endunless %}><span class="control-menu-icon">{{ icon_fp }}</span><span class="control-menu-text"><span class="option-title">Quantised</span><span class="option-detail">In the number formats of the released code</span></span></button>
+          {% else %}
+          <button type="button" data-quantisation="{{ level.id }}" aria-pressed="{% if variant.quantisation == level.id %}true{% else %}false{% endif %}"{% unless variant.counterparts[level.id] %} hidden{% endunless %}><span class="control-menu-icon"><code class="symbol-fp" aria-hidden="true">{{ level.title | escape }}</code></span><span class="control-menu-text"><span class="option-title">{{ level.title | escape }}</span><span class="option-detail" hidden></span></span></button>
+          {% endif %}
+          {% endfor %}
         </div>
       </details>
     </div>

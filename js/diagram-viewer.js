@@ -1,6 +1,7 @@
 // Interactive diagram viewer: model and variant selectors, the pass symbols
-// (decode and cached), the ℝ/FP toggle between a model in the reals and at its
-// number formats, forms, themes, zoom, sharing and the expanded view. Markup: _includes/diagram-viewer.html. The
+// (decode and cached), the number format buttons between a model in the reals
+// and at each of its quantisation levels, forms, themes, zoom, sharing and the
+// expanded view. Markup: _includes/diagram-viewer.html. The
 // diagram runs in a sandboxed iframe (diagrams/<slug>/embed/) whose bridge,
 // _includes/diagram-gestures.js, owns panning and zooming; this script only
 // exchanges messages with the bridge and with the export.
@@ -42,12 +43,15 @@
   const CANVAS = { dark: '#1e1e1e', light: '#ffffff' };
   // The export's text colour on each canvas, for the loading screen drawn over it.
   const INK = { dark: '#dedede', light: '#000000' };
-  // What the loading screen says while the export switches to the quantisation
-  // named, from the other one.
-  const QUANTISATION_LOADING = {
-    unquantised: 'Applying Dequantization Functor...',
-    quantised: 'Loading the Quantized Form...',
-  };
+  // The quantisation of a variant in the reals. Every other quantisation is a
+  // level of the export, such as quantised, bf16 or mxfp4.
+  const UNQUANTISED = 'unquantised';
+  // What the loading screen says while the export switches to a variant at
+  // another quantisation. `title` is the title of the level, given where the
+  // diagram has several.
+  const quantisationLoading = (quantisation, title) => (quantisation === UNQUANTISED
+    ? 'Applying Dequantization Functor...'
+    : title ? `Loading the ${title} Form...` : 'Loading the Quantized Form...');
   // The include's inline script reads the address and the same media query to
   // colour the stage before its first paint.
   const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
@@ -74,7 +78,7 @@
     const passBar = viewer.querySelector('.diagram-passes');
     const passButtons = passBar.querySelectorAll('[data-pass]');
     const quantisationBar = viewer.querySelector('.diagram-quantisation');
-    const quantisationButtons = quantisationBar.querySelectorAll('[data-quantisation]');
+    const quantisationMenu = quantisationBar.querySelector('.control-menu');
     const controls = viewer.querySelector('.viewer-controls');
     const zoomBar = viewer.querySelector('.diagram-zoom');
     const zoomButtons = zoomBar.querySelectorAll('[data-zoom]');
@@ -87,7 +91,7 @@
     const formsBar = viewer.querySelector('.diagram-forms');
     const formButtons = formsBar.querySelectorAll('[data-form]');
     const themeButton = viewer.querySelector('.diagram-theme');
-    // The ℝ/FP toggle and the form buttons, each drawn as a dropdown on a phone.
+    // The pass symbols, the number format buttons and the form buttons, each drawn as a dropdown on a phone.
     const menus = viewer.querySelectorAll('.control-menu');
     let frame = null;
     // What the export last reported drawing, once it has reported.
@@ -133,16 +137,25 @@
     const variantsOf = model => model.variants ?? [];
     const findVariant = (model, id) => variantsOf(model).find(variant => variant.id === id);
     const groupOf = (model, variant) => (model.variant_groups ?? []).find(group => group.id === variant.group);
-    // A quantised variant and its unquantised form (variant.counterpart) are one
-    // choice of the variant selector where they are all their group holds
-    // (group.paired), and the ℝ/FP toggle picks between them. The reader's last
-    // choice of the two holds for every pass and every model that has both.
+    // The variants of one pass, in the reals and at each quantisation level
+    // (variant.counterparts, by quantisation), are one choice of the variant
+    // selector where they are all their group holds (group.paired), and the
+    // number format buttons pick between them. The reader's last choice of a
+    // quantisation holds for every pass and every model drawn at it. A pass
+    // that is not drawn at the level chosen opens at its first level, so a
+    // reader looking at MXFP4 opens another model quantised.
     let quantisation = null;
+    const levelsOf = model => (model.quantisations ?? []).filter(level => level.id !== UNQUANTISED);
     const inQuantisation = (model, id) => {
       const variant = findVariant(model, id);
-      return variant?.counterpart && quantisation && variant.quantisation !== quantisation ? variant.counterpart : id;
+      const counterparts = variant?.counterparts;
+      if (!counterparts || !quantisation || variant.quantisation === quantisation) return id;
+      if (counterparts[quantisation]) return counterparts[quantisation];
+      if (quantisation === UNQUANTISED || variant.quantisation !== UNQUANTISED) return id;
+      const first = levelsOf(model).find(level => counterparts[level.id]);
+      return first ? counterparts[first.id] : id;
     };
-    const choiceCount = model => variantsOf(model).length - (model.variant_groups ?? []).filter(group => group.paired).length;
+    const choiceCount = model => model.variant_choices ?? 0;
 
     // Addresses: /diagrams/<slug>/, then the variant, then expanded/, then the
     // form and the theme for an export that can switch them. The address, the
@@ -223,11 +236,11 @@
       variantSelector.hidden = choiceCount(model) < 2 || Boolean(model.pass_symbols);
       passBar.hidden = !model.pass_symbols;
       const variant = findVariant(model, view.variant);
-      quantisationBar.hidden = !variant?.counterpart;
+      quantisationBar.hidden = !variant?.counterparts;
       if (!variant) return;
       if (variant.quantisation) quantisation = variant.quantisation;
       showPasses(model, variant);
-      quantisationButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.quantisation === variant.quantisation)));
+      showQuantisations(model, variant);
       const group = groupOf(model, variant);
       const paired = Boolean(group?.paired);
       const shown = paired ? group.title : `${group ? `${group.title}, ` : ''}${variant.title}`;
@@ -245,6 +258,81 @@
       for (const option of variantPanel.querySelectorAll('a[data-variant]')) {
         if (option.dataset.variant === variant.id) option.setAttribute('aria-current', 'true');
         else option.removeAttribute('aria-current');
+      }
+    }
+
+    // The number format buttons of the pass on display: the pressed one, the
+    // levels the pass is drawn at, and what each of its variants draws.
+    function showQuantisations(model, variant) {
+      const several = levelsOf(model).length > 1;
+      for (const button of quantisationBar.querySelectorAll('[data-quantisation]')) {
+        const level = button.dataset.quantisation;
+        const member = findVariant(model, variant.counterparts?.[level]);
+        button.hidden = !member;
+        button.setAttribute('aria-pressed', String(level === variant.quantisation));
+        if (!member || !several || level === UNQUANTISED) continue;
+        const line = button.querySelector('.option-detail');
+        if (line) {
+          line.textContent = member.detail ?? '';
+          line.hidden = !member.detail;
+        } else {
+          button.title = member.detail ? `${member.title}: ${member.detail}` : member.title;
+        }
+      }
+    }
+
+    // One number format button and one option of the phone's dropdown for the
+    // reals and for each level of `model`, as _includes/diagram-viewer.html
+    // writes them for the model a page opens on. A model with one level shows
+    // it as FP, and a model with several shows the title of each.
+    function quantisationIcon(level, several) {
+      const reals = level.id === UNQUANTISED;
+      const icon = document.createElement(reals ? 'span' : 'code');
+      icon.className = reals ? 'symbol-reals' : 'symbol-fp';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = reals ? 'ℝ' : several ? level.title : 'FP';
+      return icon;
+    }
+    function quantisationWording(level, several) {
+      if (level.id === UNQUANTISED) return { name: 'Unquantised', detail: 'In the real numbers', label: 'Unquantised, in the real numbers', title: 'Unquantised: the model in the real numbers' };
+      if (several) return { name: level.title, detail: '', label: level.title, title: level.title };
+      return { name: 'Quantised', detail: 'In the number formats of the released code', label: 'Quantised, in the number formats of the released code', title: 'Quantised: every value in the number format of the released code' };
+    }
+    function writeQuantisationOptions(model) {
+      const several = levelsOf(model).length > 1;
+      const panel = quantisationMenu.querySelector('.control-menu-options');
+      quantisationBar.querySelectorAll(':scope > button').forEach(button => button.remove());
+      panel.replaceChildren();
+      for (const level of model.quantisations ?? []) {
+        const wording = quantisationWording(level, several);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.quantisation = level.id;
+        button.setAttribute('aria-label', wording.label);
+        button.title = wording.title;
+        button.setAttribute('aria-pressed', 'false');
+        button.append(quantisationIcon(level, several));
+        quantisationMenu.before(button);
+
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.dataset.quantisation = level.id;
+        option.setAttribute('aria-pressed', 'false');
+        const icon = document.createElement('span');
+        icon.className = 'control-menu-icon';
+        icon.append(quantisationIcon(level, several));
+        const text = document.createElement('span');
+        text.className = 'control-menu-text';
+        const name = document.createElement('span');
+        name.className = 'option-title';
+        name.textContent = wording.name;
+        const detail = document.createElement('span');
+        detail.className = 'option-detail';
+        detail.textContent = wording.detail;
+        detail.hidden = !wording.detail;
+        text.append(name, detail);
+        option.append(icon, text);
+        panel.append(option);
       }
     }
 
@@ -322,9 +410,9 @@
       }
     }
 
-    // A switch between a quantised variant and its unquantised form is covered
-    // by a loading screen drawn like the export's own, which says which way the
-    // switch goes (QUANTISATION_LOADING), until the export reports the variant
+    // A switch between two quantisations of one pass is covered by a loading
+    // screen drawn like the export's own, which says which quantisation the
+    // switch goes to (quantisationLoading), until the export reports the variant
     // asked for last as drawn. `loading` is that variant and the screen.
     let loading = null;
     function showLoading(id, text) {
@@ -355,7 +443,7 @@
       if (id === view.variant || !next) return;
       const previous = findVariant(model, view.variant);
       if (frame && next.quantisation && previous?.quantisation && next.quantisation !== previous.quantisation) {
-        showLoading(id, QUANTISATION_LOADING[next.quantisation]);
+        showLoading(id, quantisationLoading(next.quantisation, levelsOf(model).length > 1 ? next.title : null));
       } else if (loading) {
         // Another variant asked for mid-switch replaces the one awaited.
         loading.variant = id;
@@ -373,13 +461,15 @@
         if (member) chooseVariant(member.id);
       });
     }
-    // ℝ and FP switch to the other member of the variant's pair.
-    for (const button of quantisationButtons) {
-      button.addEventListener('click', () => {
-        const variant = findVariant(current(), view.variant);
-        if (variant?.counterpart && variant.quantisation !== button.dataset.quantisation) chooseVariant(variant.counterpart);
-      });
-    }
+    // A number format button switches to the variant of the pass on display at
+    // its quantisation. The buttons are written again when the model changes,
+    // so the bar answers for them.
+    quantisationBar.addEventListener('click', event => {
+      const button = event.target instanceof Element ? event.target.closest('[data-quantisation]') : null;
+      if (!button) return;
+      const target = findVariant(current(), view.variant)?.counterparts?.[button.dataset.quantisation];
+      if (target) chooseVariant(target);
+    });
     for (const button of formButtons) {
       button.addEventListener('click', () => {
         view.form = button.dataset.form;
@@ -593,6 +683,7 @@
         poster.querySelector('.viewer-prompt-detail').textContent = model.detail;
       }
       writeVariantOptions(model);
+      writeQuantisationOptions(model);
       showDisplay();
       publishView();
       if (frame || refused) load();

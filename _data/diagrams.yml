@@ -23,11 +23,16 @@
 # the form buttons. An export whose element lists one variant is treated as an
 # export with one figure, because it offers nothing to choose.
 #
-# Where a group holds a variant `<pass>-quantised` and a variant
-# `<pass>-unquantised`, as Decode and Cached do, the two are one choice of the
-# variant selector, and the toolbar's toggle between ℝ (unquantised, in the
-# reals) and FP (quantised, at the number formats of the released code) picks
-# between them. The build pairs them by their ids; see record_variants.
+# Where a group holds a variant `<pass>-unquantised` and one or more variants
+# `<pass>-<level>`, as Decode and Cached do, they are one choice of the variant
+# selector, and the toolbar's number format buttons pick between them: ℝ for
+# the model in the reals, and one button for each quantisation level, the
+# number formats one release of the model runs with. An export with one level
+# names it `quantised` and the toolbar shows it as FP. An export with several,
+# as Amazon Ergo has `bf16`, `mxfp8` and `mxfp4` for its three checkpoints,
+# shows the title of each. The build gathers them by their ids; see
+# gather_quantisations in _plugins/diagrams.rb. pyncd writes such variants from
+# a tuple of levels, in notebooks/display/quantisation_level_variants.py.
 #
 # The address alone decides the view a viewer opens: the variant in the path,
 # and ?form=<form>&theme=<dark|light> in the query. A link that names no form
@@ -206,3 +211,16 @@ models:
       shipped in its checkpoint, and drawn in the reals. Sixty of its 70 layers attend through a
       sliding window of 128 tokens and ten attend to every earlier token, so the cached pass keeps
       only the last 127 tokens in the sliding-window layers.
+
+  - slug: amazon-ergo
+    group: modern
+    canvas: '#1e1e1e'
+    notebook: modern/AmazonErgo.ipynb
+    title: Amazon Ergo
+    name: Amazon Ergo
+    detail: Gated residuals, three number formats · Dec 2026
+    description: >-
+      Amazon Ergo (Dec 2026), following the Hugging Face reference implementation. A learned gate
+      mixes every sublayer with the hidden state, and 48 of its 64 layers attend through a sliding
+      window of 512 tokens. It is drawn in the reals and at the number formats of its three
+      checkpoints: BF16, MXFP8 and MXFP4, which differ in the weights of the routed experts.

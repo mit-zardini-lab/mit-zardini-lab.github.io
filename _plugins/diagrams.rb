@@ -33,8 +33,8 @@
 # It records on each diagram the address of its notebook on GitHub (see
 # link_notebook), whether its export can switch forms, the form and
 # the theme it opens in (see detect_forms), and its variants (see
-# record_variants), with each quantised variant paired with its unquantised
-# form for the viewer's ℝ/FP toggle (see pair_quantisations). The viewer opens an export that can switch forms in the form
+# record_variants), with the variants of one pass at each number format
+# gathered for the viewer's number format buttons (see gather_quantisations). The viewer opens an export that can switch forms in the form
 # and the theme its address names, all broadcasted and in the reader's system
 # theme where the address names neither, whatever the export opens in.
 require "fileutils"
@@ -50,8 +50,9 @@ module Diagrams
   VARIANT_ID = /\A[a-z0-9]+(?:-[a-z0-9]+)*\z/
   # Addresses under /diagrams/<slug>/ that a variant's page would replace.
   RESERVED_SEGMENTS = %w[embed expanded figure].freeze
-  # The quantised and the unquantised variant of one pass (see pair_quantisations).
-  QUANTISATION_ID = /\A(.+)-(quantised|unquantised)\z/
+  # The variant of a pass in the reals (see gather_quantisations).
+  UNQUANTISED = "unquantised"
+  UNQUANTISED_ID = /\A(.+)-unquantised\z/
   # The passes _includes/diagram-viewer.html has a symbol for: decode, a square
   # filled below its diagonal, and cached, a cylinder.
   PASS_SYMBOLS = %w[decode cached].freeze
@@ -274,40 +275,67 @@ module Diagrams
       diagram["variant_groups"] = groups.select { |group| occupied.include?(group["id"]) }
       diagram["variants"] = variants
       diagram["initial_variant"] = catalogue["initial"]
-      pair_quantisations(diagram)
+      gather_quantisations(diagram)
     end
 
-    # The quantised and the unquantised form of one pass, `<pass>-quantised`
-    # and `<pass>-unquantised` in one group, are one choice of the variant
-    # selector, and the toolbar's ℝ/FP toggle switches between them. Each
-    # variant of a pair records its `quantisation` and its `counterpart`. A
-    # group holding exactly one pair is `paired`: the selector lists it as one
-    # choice named by the group's title. The diagram records `quantisation`
-    # when it holds any pair, so the toolbar shows the toggle.
-    def pair_quantisations(diagram)
+    # One pass of a model may be drawn in the reals and at several number
+    # formats, which pyncd calls quantisation levels: Amazon Ergo at the BF16,
+    # the MXFP8 and the MXFP4 of its three checkpoints. The export names the
+    # variants `<pass>-unquantised` and `<pass>-<level>`, in one group. Every
+    # variant of a group whose id starts with the `<pass>-` of a variant ending
+    # in `-unquantised` is that pass at one level. An export with one level
+    # names it `quantised`. The variants of one pass are one choice of the
+    # variant selector, and the toolbar's number format buttons switch between
+    # them.
+    #
+    # Each such variant records its `quantisation`, which is `unquantised` or
+    # the id of its level, and `counterparts`, the variant of its pass at each
+    # quantisation. A group holding the variants of one pass and no other is
+    # `paired`: the selector lists it as one choice named by the group's title.
+    # The diagram records `quantisations`, the levels its variants are drawn
+    # at with the reals first, each with its id and the title the export gives
+    # the variants at that level, and `quantisation`, whether it holds any.
+    def gather_quantisations(diagram)
       variants = diagram["variants"]
-      variants.each do |variant|
-        match = variant["id"].match(QUANTISATION_ID)
+      levels = []
+      variants.each do |unquantised|
+        match = unquantised["id"].match(UNQUANTISED_ID)
         next unless match
 
-        other = match[2] == "quantised" ? "unquantised" : "quantised"
-        counterpart = variants.find do |candidate|
-          candidate["id"] == "#{match[1]}-#{other}" && candidate["group"] == variant["group"]
+        prefix = "#{match[1]}-"
+        members = variants.select do |candidate|
+          candidate["group"] == unquantised["group"] && candidate["id"].start_with?(prefix)
         end
-        next unless counterpart
+        next if members.length < 2
 
-        variant["quantisation"] = match[2]
-        variant["counterpart"] = counterpart["id"]
+        counterparts = {}
+        members.each do |member|
+          member["quantisation"] = member["id"].delete_prefix(prefix)
+          counterparts[member["quantisation"]] = member["id"]
+          levels << member.slice("quantisation", "title")
+        end
+        members.each { |member| member["counterparts"] = counterparts }
       end
       diagram["variant_groups"].each do |group|
         members = variants.select { |variant| variant["group"] == group["id"] }
-        group["paired"] = members.length == 2 && members.all? { |variant| variant["counterpart"] }
+        passes = members.map { |variant| variant["counterparts"] }.uniq
+        group["paired"] = members.length >= 2 && passes.length == 1 && !passes.first.nil?
       end
-      diagram["quantisation"] = variants.any? { |variant| variant["counterpart"] }
+      # A paired group is one choice of the variant selector, and every other
+      # variant is a choice of its own.
+      diagram["variant_choices"] = diagram["variant_groups"].sum do |group|
+        group["paired"] ? 1 : variants.count { |variant| variant["group"] == group["id"] }
+      end
+      levels = levels.uniq { |level| level["quantisation"] }
+      levels = levels.select { |level| level["quantisation"] == UNQUANTISED } +
+               levels.reject { |level| level["quantisation"] == UNQUANTISED }
+      diagram["quantisations"] = levels.map { |level| { "id" => level["quantisation"], "title" => level["title"] } }
+      diagram["quantisation"] = !levels.empty?
       # The toolbar draws the passes as symbols, in place of the variant
       # selector, where every pass is a group it has a symbol for and is one
-      # choice: a pair, or a single variant, as MiMo-V2.6-Pro's passes in the
-      # reals are until a quantised form joins them.
+      # choice: the variants of one pass, or a single variant, as
+      # MiMo-V2.6-Pro's passes in the reals are until a quantised form joins
+      # them.
       groups = diagram["variant_groups"]
       diagram["pass_symbols"] = groups.length >= 2 && groups.all? do |group|
         members = variants.count { |variant| variant["group"] == group["id"] }

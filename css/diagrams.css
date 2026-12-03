@@ -76,13 +76,16 @@ body.diagram-page { height: 100vh; height: 100dvh; margin: 0; padding: 0 !import
 .diagram-forms > button[aria-pressed="true"], .diagram-quantisation > button[aria-pressed="true"], .diagram-passes > button[aria-pressed="true"] { position: relative; background: #f6ecee; color: var(--dv-accent); border-color: var(--dv-accent); }
 .diagram-forms svg { display: block; }
 
-/* The ℝ/FP toggle: ℝ in a maths face for the model in the reals, FP set as code for its number formats. */
-.diagram-quantisation > button, .diagram-passes > button { width: 40px; }
+/* The number format buttons: ℝ in a maths face for the model in the reals, and FP, or the title of each
+   quantisation level where a diagram has several, set as code. A button is as wide as its label. */
+.diagram-passes > button { width: 40px; }
+.diagram-quantisation > button { width: auto; min-width: 40px; padding: 0 8px; }
+.diagram-quantisation [hidden] { display: none; }
 .diagram-passes svg { display: block; }
 .symbol-reals { font-family: "Cambria Math", "STIX Two Math", "STIX Two Text", "Latin Modern Math", "Times New Roman", serif; font-size: 21px; line-height: 1; }
 .diagram-quantisation code.symbol-fp { padding: 0; border-radius: 0; background: none; color: inherit; font-family: SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap; }
 
-/* On a phone, the pass symbols, the ℝ/FP toggle and the form buttons are each a dropdown with no
+/* On a phone, the pass symbols, the number format buttons and the form buttons are each a dropdown with no
    triangle: the summary shows the current choice, and the options list every choice with its name,
    marked like the variant options. */
 .control-menu { position: relative; display: none; }
@@ -173,6 +176,7 @@ body.diagram-page { height: 100vh; height: 100dvh; margin: 0; padding: 0 !import
 .is-expanded .diagram-forms-label { display: none; }
 .is-expanded .diagram-forms > button { width: 38px; min-height: 30px; border-color: transparent; background: transparent; }
 .is-expanded .diagram-quantisation > button, .is-expanded .diagram-passes > button { width: 32px; min-height: 30px; border-color: transparent; background: transparent; }
+.is-expanded .diagram-quantisation > button { width: auto; min-width: 32px; padding: 0 6px; }
 .is-expanded .diagram-forms > button[aria-pressed="true"], .is-expanded .diagram-quantisation > button[aria-pressed="true"], .is-expanded .diagram-passes > button[aria-pressed="true"] { background: #f6ecee; border-color: transparent; }
 .is-expanded .control-menu summary { min-height: 30px; padding: 2px 6px; border: 0; background: transparent; }
 .is-expanded .control-menu summary:hover { background: var(--dv-panel); }
