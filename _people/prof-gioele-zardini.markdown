@@ -22,6 +22,8 @@ Laboratory for Information and Decision Systems (PI)
 
 Institute for Data, Systems and Society (Affiliate Faculty)
 
+Center for Computational Science and Engineering (Affiliate Faculty)
+
 Lead PI, AFOSR Center of Excellence on Compositional Optimization, Dynamical Systems, and Control
 
 MIT Maritime Consortium (Steering Committee, leading Optimization Vertical)
