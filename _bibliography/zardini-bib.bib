@@ -948,18 +948,22 @@ Monte Carlo simulations on synthetic urban networks show that WGC consistently o
   url={https://ieeexplore.ieee.org/document/11423297}
   }
 
-
-  @article{stolzle25,
-  title={Soft yet Effective Robots via Holistic Co-Design},
-  author={Stölzle, Maximilian and Pagliarani, Niccolò and Stella, Francesco and Hughes, Josie and Laschi, Cecilia and Rus, Daniela and Cianchetti, Matteo and Della Santina, Cosimo and Zardini, Gioele},
-  year={2026},
+  @article{Stolzle2026,
+  author  = {St{\"o}lzle, Maximilian and Pagliarani, Niccol{\`o} and Stella, Francesco and Hughes, Josie and Laschi, Cecilia and Rus, Daniela and Cianchetti, Matteo and Della Santina, Cosimo and Zardini, Gioele},
+  title   = {Soft yet effective robots via holistic co-design},
+  journal = {Nature Machine Intelligence},
   abstract= {Soft robots promise inherent safety via their material compliance for seamless interactions with humans or delicate environments. Yet, their development is challenging because it requires integrating materials, geometry, actuation, and autonomy into complex mechatronic systems. Despite progress, the field struggles to balance task-specific performance with broader factors like durability and manufacturability—a difficulty that we find is compounded by traditional sequential design processes with their lack of feedback loops. 
   In this perspective, we review emerging co-design approaches that simultaneously optimize the body and brain, enabling the discovery of unconventional designs highly tailored to the given tasks. We then identify three key shortcomings that limit the broader adoption of such co-design methods within the soft robotics domain.
   First, many rely on simulation-based evaluations focusing on a single metric, while real-world designs must satisfy diverse criteria. Second, current methods emphasize computational modeling without ensuring feasible realization, risking sim-to-real performance gaps. Third, high computational demands limit the exploration of the complete design space. Finally, we propose a holistic co-design framework that addresses these challenges by incorporating a broader range of design values, integrating real-world prototyping to refine evaluations, and boosting efficiency through surrogate metrics and model-based control strategies. This holistic framework, by simultaneously optimizing functionality, durability, and manufacturability, has the potential to enhance reliability and foster broader acceptance of soft robotics, transforming human-robot interactions.},
+  year    = {2026},
+  month   = dec,
+  volume  = {8},
+  number  = {12},
+  pages   = {1868--1882},
+  issn    = {2522-5839},
+  doi     = {10.1038/s42256-026-01357-y},
   url={https://arxiv.org/abs/2505.03761},
-  journal={Nature Machine Intelligence (In Press)},
-  publisher={Nature Publishing Group UK London}
-  }
+}
 
   @article{wong25,
   title={Contact-Aware Safety in Soft Robots Using High-Order Control Barrier and Lyapunov Functions},
@@ -1541,6 +1545,15 @@ The proposed framework provides a foundation for improving interdependent networ
   },
   url={https://arxiv.org/pdf/2612.27225},
   grants={yfa, cosmic, schema}
+  }
+
+  @unpublished{brar26policymap,
+  author={Brar, Avalpreet Singh and Su, Rong and Cassandras, Christos G. and Ng, Max and Zhang, Yi and Li, Xinling and Li, Yuling and Zhang, Kun and Zardini, Gioele},
+  title={Policy Map for Vehicle Rebalancing with Incentives Under Adherence Uncertainty},
+  year={2026},
+  abstract= {Ride-hailing platforms influence idle driver repositioning through recommendations, monetary incentives, and surge pricing, but the relative value of these interventions remains unclear under uncertain and heterogeneous driver adherence. Moreover, the most effective intervention depends on local supply and demand conditions, so a single city-wide policy can be outperformed by deploying different interventions in different regions. We formulate an adherence-aware policy selection problem that jointly determines the policy deployed in each region and the intervention offered to each driver. However, solving it exactly is intractable in real time for large fleets. We therefore develop \emph{Policy Map}, a scalable algorithm that decomposes the problem into regional decisions by tagging each idle driver to a reachable region and selects the policy in each region using analytical conditions for policy dominance, equivalence, and switching. Simulations using New York City taxi data show that Policy Map attains platform profit within 5% of centralized optimization while computing its decisions more than 10^3 times faster. Relative to state-of-the-art vehicle rebalancing and joint rebalancing and surge pricing models, Policy Map improves platform profit by 9.22%, driver profit by 9.38%, and allocation rate by 8.50%, while reducing passenger waiting time by 14.35% on average.},
+  url={https://arxiv.org/pdf/2612.20377},
+  grants={},
   }
 
 
